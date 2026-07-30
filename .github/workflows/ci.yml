@@ -1,0 +1,40 @@
+name: Continuous Integration Pipeline
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: true
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+      - name: Download Project Code
+        uses: actions/checkout@v3
+
+      - name: Set Up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Testing Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Unit Tests
+        run: python -m pytest tests/test_unit.py -v
+
+      - name: Run Integration Tests
+        run: python -m pytest tests/test_integration.py -v
+
+      - name: Enforce 90 Percent Coverage
+        run: python -m pytest --cov=notification_engine --cov=sqlite_repository --cov-report=term-missing --cov-fail-under=90
